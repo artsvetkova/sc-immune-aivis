@@ -222,3 +222,6 @@ __marimo__/
 ./parse_model_data.ipynb
 
 ./umaps.ipynb
+
+./Phase_1/3_model_gene_masking.ipynb
+./Phase_1/model_gene_masking copy.ipynb
