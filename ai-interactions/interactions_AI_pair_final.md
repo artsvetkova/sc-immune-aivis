@@ -70,3 +70,103 @@ okay it’s getting messy. i want to rebuild the notebook:
 
 on some plots the legend covers the plot. the titles are also overlapping, and i don’t really understand how to adjust it. can you help me? 
 
+
+
+gene_weights_by_label.ipynb
+decision_score_difference.png
+i just got this baseline prediction notebook, wut my colleague added new code after ## Gene weights for every model label. but right now i don’t really understand how to interpret this plot with Decision score difference. the rest of plots are more or less okay, but if you can also explain very in detail everything, that would be great
+
+
+
+confusion_matrix.png
+I have this confusion matrix. How else apart from looking at top contributing genes, we can check our model’s performance? 
+Typically, I would like to take a look at ambiguous model labels, and inside each label I want to blood heat map with correlations of atlas cells against each other, so that we couldn't find interesting clusters from the original labels. 
+Which correlation metric would fit here the best?
+
+Please give me some basic code with an example of such correlation plot. 
+
+my local paths:
+# Project paths
+root_dir = '/Users/artsvetkova/Studies/_JKU/3rd_semester/AI and Visualization/UE'
+sample_ids_path = os.path.join(root_dir, 'data/iha_sample_ids.csv')
+output_dir = os.path.join(root_dir, 'output')
+# os.makedirs(output_dir, exist_ok = True)
+
+# The dataset is large, => extract by chunks and combine everything into one file
+# parts_dir = os.path.join(output_dir, '_iha_extract_parts')
+# os.makedirs(parts_dir, exist_ok = True)
+# raw_H5AD = os.path.join(output_dir, 'iha_expression_raw.h5ad')
+# raw_model_H5AD = os.path.join(output_dir, 'iha_expression_raw_model_genes.h5ad')
+prep_model_H5AD = os.path.join(output_dir, 'iha_expression_prepared_model_genes.h5ad')
+# prep_all_H5AD = os.path.join(output_dir, 'iha_expression_prepared_all_genes.h5ad')
+
+# Files for the separate model-gene workflow
+aux_csvs = os.path.join(output_dir, 'aux_CSVs')
+os.makedirs(aux_csvs, exist_ok = True)
+# model_genes_csv = os.path.join(aux_csvs, 'model_genes.csv')
+# model_genes_match_csv = os.path.join(aux_csvs, 'model_genes_match_csv.csv')
+# Relabelling for synonimical dataset labels. Performed manually
+label_mapping_csv = os.path.join(aux_csvs, 'dataset_label_mapping.csv')
+# Crosswalk candidates to organize cell types
+crosswalk_csv = os.path.join(aux_csvs, 'model_crosswalk_candidates.csv')
+
+# outputs
+predictions_with_datalabels_path = os.path.join(output_dir, 'baseline_predictions_with_datalabels.csv')
+decision_matrix_path = os.path.join(output_dir, 'baseline_decision_matrix.csv')
+
+label_change_dir = os.path.join(output_dir, 'label_change')
+os.makedirs(label_change_dir, exist_ok=True)
+
+
+
+cell_correlation.ipynb
+My table with cell type orders look like this:
+
+celltypist_label	high_hierarchy_group	order
+Naive B cells	B cells	0
+Memory B cells	B cells	1
+Age-associated B cells	B cells	2
+Transitional B cells	B cells	3
+B cells	B cells	4
+Proliferative germinal center B cells	B cells	5
+Plasma cells	Plasma cells	6
+Plasmablasts	Plasma cells	7
+
+etc. 
+
+and
+
+atlas_label	high_hierarchy_group	order
+Naive B cells	B cells	0
+Memory B cells	B cells	1
+Be cell	B cells	2
+Transitional B cells	B cells	3
+Plasma cells	Plasma cells	4
+Tcm/Naive helper T cells	T cells	5
+central memory CD4-positive, alpha-beta T cell	T cells	6
+naive regulatory T cell	T cells	7
+etc. 
+
+I want to iterate over each celltypist_label and get these correlation heat maps for each label. 
+
+
+
+
+During the sun correctly that for each plot you take only some parts of the cells classified into this model class?
+
+
+
+To be honest, I want to have an opportunity to have a look at the whole cluster
+
+
+
+Wait, why do you load adata in each iteration? It's too computationally heavy
+
+
+
+Yes, and I would also like to remove the information about donors. 
+
+
+
+it’s still quite difficult to interpret. 
+What if we make our cell order differently? You are doing clusterization right now, but what if we first order sells class by class? I mean, for example, at first we compare between each other only naive B cells, we compare memory B cells, and so on?

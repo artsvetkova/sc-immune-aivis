@@ -314,3 +314,145 @@ Now we would like to discard, for example, half of the dataset that has low expr
 
 alright and then make this model-gene-filtering in the dataset and filtering 50% or whatever fraction in a separate notebook please
 
+
+- please help me find an error in drawing cl id dotted lines on the chart. in theory, everything should work, but in practice nothing is drawn. all important tables above do not need to be changed
+
+the current manual link doesnt work, it’s not reflected on the plot at all.
+```fig, ax = plt.subplots(figsize=(
+    max(14, 0.38 * len(model_order)),
+    max(10, 0.33 * len(dataset_order)),
+))
+
+sns.heatmap(row_percent,
+            ax = ax,
+            # cmap = "viridis",
+            cmap = "Blues",
+            vmin = 0,
+            vmax = 100,
+            cbar_kws = {"label": "% of cells within atlas label"})
+
+row_groups = [row_group(label) for label in row_percent.index]
+col_groups = [model_group(label) for label in row_percent.columns]
+
+for group in high_group_order:
+    row_pos = [i for i, value in enumerate(row_groups) if value == group]
+    col_pos = [i for i, value in enumerate(col_groups) if value == group]
+
+    if row_pos and col_pos:
+        ax.add_patch(Rectangle(
+            (col_pos[0], row_pos[0]),
+            len(col_pos),
+            len(row_pos),
+            fill=False,
+            edgecolor = "black",
+            linewidth=1.2,
+        ))
+
+from matplotlib.patches import Patch, Rectangle
+
+def clean_ontology_id(value):
+    if pd.isna(value):
+        return None
+    value = str(value).strip()
+    if value.casefold() in {"", "nan", "none", "<na>"}:
+        return None
+    return value
+
+
+
+model_cl = (
+    model_crosswalk
+    .dropna(subset=["model_label", "Cell Ontology ID"])
+    .drop_duplicates("model_label")
+    .set_index("model_label")["Cell Ontology ID"]
+    .to_dict()
+)
+
+row_pos = {label: i for i, label in enumerate(row_percent.index)}
+col_pos = {label: i for i, label in enumerate(row_percent.columns)}
+
+atlas_cl = (
+    comparison
+    .dropna(subset=["dataset_labels", "atlas_cl_id"])
+    .drop_duplicates("dataset_labels")
+    .set_index("dataset_labels")["atlas_cl_id"]
+    .to_dict()
+)
+
+model_cl = (
+    model_crosswalk
+    .dropna(subset=["model_label", "Cell Ontology ID"])
+    .drop_duplicates("model_label")
+    .set_index("model_label")["Cell Ontology ID"]
+    .to_dict()
+)
+
+for atlas_label, atlas_id in atlas_cl.items():
+    for model_label, model_id in model_cl.items():
+        if (
+            str(atlas_id).strip() == str(model_id).strip()
+            and atlas_label in row_pos
+            and model_label in col_pos
+        ):
+            ax.add_patch(Rectangle(
+                (col_pos[model_label], row_pos[atlas_label]),
+                1, 1,
+                fill=False,
+                edgecolor="#e6550d",
+                linestyle="--",
+                linewidth=1.5,
+            ))
+# Dark solid square: a current manual mapping.
+for _, row in mapping.iterrows():
+    atlas_label = row["atlas_cell_type"]
+    model_label = row["new_dataset_label"]
+
+    if atlas_label in row_pos and model_label in col_pos:
+        ax.add_patch(Rectangle(
+            (col_pos[model_label], row_pos[atlas_label]),
+            1, 1,
+            fill=False,
+            edgecolor="#333333",
+            linewidth=1.5,
+        ))
+
+legend_handles = [
+    Patch(facecolor="none", edgecolor="#333333", label="Current manual link"),
+    Patch(
+        facecolor="none",
+        edgecolor="#e6550d",
+        linestyle="--",
+        label="Exact shared CL ID",
+    ),
+]
+
+ax.legend(
+    handles=legend_handles,
+    loc="upper center",
+    bbox_to_anchor=(0.5, 1.12),
+    ncol=2,
+    frameon=False,
+)
+
+ax.set_title("CellTypist predictions vs atlas labels")
+ax.set_xlabel("CellTypist predicted class")
+ax.set_ylabel("Atlas cell label")
+ax.tick_params(axis="x", labelrotation=90, labelsize=7)
+ax.tick_params(axis="y", labelrotation=0, labelsize=7)
+
+fig.tight_layout()
+plt.show()```
+
+
+
+- 4_confusion_matrix.ipynb
+in other ipynbs for other plots we
+* we renamed some dataset labels so that they match better with model labels
+* we got a certain order of celltypes for graphics: atlas_order and nodel_order
+ipynb with example is attached. 
+
+can we sort the lables in the legend according to these orders?
+
+
+
+- can we add some labels to each cluster?
