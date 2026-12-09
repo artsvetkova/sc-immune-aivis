@@ -32,6 +32,12 @@ Based on these notebooks, let’s make something interactive.
 Can you give me UMAPs that can focus on certain clusters of dataset or model?
 I think it would also be great to add some feature where we can select the clusters
 
+- umaps_interactive_colab (1).ipynb environment.yml
+got error
+
+- Can you add zoom in?
+
+
 ----------- Phase 2 -----------
 
 - Can you give me a code to train an MLP based on the iha_expression_prepared (adata)? there should be some dataset labels and ground truth. Don't use the labeling of the cell typist model classes
@@ -72,7 +78,3 @@ Is the confusion matrix scaling ratio across column or rows?
 -umaps interactive.ipynb
 Make it runnable on colab (add library install section on top and change directory to "./drive/MyDrive/sc_immune_data")
 
--umaps_interactive_colab (1).ipynb environment.yml
-got error
-
-- Can you add zoom in?
