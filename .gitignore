@@ -226,6 +226,4 @@ __marimo__/
 ./Phase_1/3_model_gene_masking.ipynb
 ./Phase_1/model_gene_masking copy.ipynb
 
-# Phase_2/gene_weights_by_label.ipynb
-# MLP/OLD mlp_selected_figures.ipynb
-# MLP/baseline_predictions_mlp (1).ipynb
+Phase_2/gene_weights_by_label.ipynb
