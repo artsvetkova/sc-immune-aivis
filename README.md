@@ -1,7 +1,9 @@
 # CellTypist Performance in Classification of Single Immune Cells
 
-An analysis of how the pretrained CellTypist **`Immune_All_Low`** model labels healthy immune cells from the **Human Immune Health Atlas**: where it agrees with the atlas annotations, where it does not, and which genes drive its decisions. 
-As am addition, we trained multilayer perceptron (MLP) on the atlas labels to have a non-linear model to compare CellTypist performance with.
+## Task: _Where do cell-type predictions agree and where do they diverge?_
+
+An analysis of how the pretrained CellTypist **`Immune_All_Low`** model labels healthy immune cells from the **Human Immune Health Atlas**: where it agrees with the atlas annotations, where it does not, and which genes drive its decisions. <br>
+As an addition, we trained multilayer perceptron (MLP) on the atlas labels to have a non-linear model to compare CellTypist performance with.
 
 **Team:** Four Degrees of Freedom (JKU Linz): Shungo Ikeda, Arina Tsvetkova, Mohamed Ebrahem, Florian Mertens
 

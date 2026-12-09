@@ -38,7 +38,7 @@ got error
 - Can you add zoom in?
 
 
------------ Phase 2 -----------
+----------- Phase 1 -----------
 
 - Can you give me a code to train an MLP based on the iha_expression_prepared (adata)? there should be some dataset labels and ground truth. Don't use the labeling of the cell typist model classes
 
