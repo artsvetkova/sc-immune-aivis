@@ -1,86 +1,92 @@
-# CellTypist performance in classification of single immune cells
+# CellTypist Performance in Classification of Single Immune Cells
 
-## Task
+An analysis of how the pretrained CellTypist **`Immune_All_Low`** model labels healthy immune cells from the **Human Immune Health Atlas**: where it agrees with the atlas annotations, where it does not, and which genes drive its decisions. 
+As am addition, we trained multilayer perceptron (MLP) on the atlas labels to have a non-linear model to compare CellTypist performance with.
 
-We examine how the pretrained CellTypist `Immune_All_Low` model classifies selected cells from the Human Immune Health Atlas.
+**Team:** Four Degrees of Freedom (JKU Linz): Shungo Ikeda, Arina Tsvetkova, Mohamed Ebrahem, Florian Mertens
 
-In **Phase I**, we explore the model's predictions, scores, and patterns across cell types, and age groups of donors. To investigate the model's annotating behaviour, we use some controlled data modifications to the input data, such as filtering the under-expressed genes. 
+---
 
-In **Phase II**, we investigate selected Phase I findings by examining model weights or using explanation techniques. 
+## Overview
 
-Atlas cell labels and model classes do not always have the same names or level of detail. We preserve the original labels and store any harmonized labels separately. Per-cell results can be joined using `soma_joinid`.
+The project has two phases.
 
-## Model
+| Phase | Question | Approach |
+|---|---|---|
+| **I: Model behaviour** | How do the models label the cells, and how stable are the predictions? | Baseline CellTypist predictions, confusion matrices, UMAPs; MLP trained for comparison |
+| **II: What the models learned** | Why do the models make the predictions seen in Phase I? | CellTypist cluster components overview, within-class cell–cell correlation, weights and per-gene contributions, label-mismatch analysis; MLP neuron activations, cell-type similarity, and decision genes |
 
-**CellTypist `Immune_All_Low`**, used without retraining.
+The atlas annotations are used as reference labels, not as unambiguous ground truth. Atlas labels and CellTypist classes do not always share names or levels of detail, and biological heterogeneity adds further ambiguity, so a prediction that does not match the atlas label is **not automatically a model error**. All comparisons are descriptive.
 
-- Model information: [CellTypist models](https://www.celltypist.org/models)
-- Related paper: [Cross-tissue immune cell analysis reveals tissue-specific features in humans](https://www.science.org/doi/10.1126/science.abl5197)
-- GitHub repository: [Teichlab/celltypist](https://github.com/Teichlab/celltypist)
+## Models
 
-The model contains 98 cell types. Its predicted labels are model outputs, not replacements for the atlas annotations.
+### CellTypist `Immune_All_Low` (primary model)
+
+Used as released, without retraining.
+
+- Multinomial logistic regression (a linear classifier) over **98 immune cell types**
+- Trained on **6,639 genes**, of which **6,089** are found in our dataset (CellTypist predicts from them)
+- Expects log1p-normalised expression scaled to 10,000 counts per cell
+
+Links: [CellTypist models](https://www.celltypist.org/models) · [Domínguez Conde et al., *Science* 2022](https://www.science.org/doi/10.1126/science.abl5197) (*Cross-tissue immune cell analysis reveals tissue-specific features in humans*) · [Teichlab/celltypist](https://github.com/Teichlab/celltypist)
+
+### MLP (comparison model)
+
+A scikit-learn `MLPClassifier` trained on the original atlas `cell_type` labels (36 classes).
+
+| Setting | Value |
+|---|---|
+| Input | log1p expression of the 2,000 most variable genes, chosen on training cells only|
+| Hidden layers | 256 → 128 (ReLU) |
+| Regularisation / batch size / max. iterations | `alpha = 1e-3` / 256 / 60 |
+| Split | stratified 80/20 train/test (`random_state = 0`): 43,380 training and 10,845 test cells |
+
 
 ## Dataset
 
-| Role | Dataset | Description | Link |
-|---|---|---|---|
-| Main | Human Immune Health Atlas | Selected healthy cells from 24 donors: 8 donors in each age group (`<18`, `18–45`, `>45`) | [CELLxGENE collection](https://cellxgene.cziscience.com/collections/77f9d7e9-5675-49c3-abed-ce02f39eef1b) |
+**Human Immune Health Atlas** (Gong et al., 2025, [*Nature*](https://doi.org/10.1038/s41586-025-09686-5)), retrieved through [CELLxGENE Census](https://cellxgene.cziscience.com/collections/77f9d7e9-5675-49c3-abed-ce02f39eef1b), Census release **`2025-11-08`**.
 
-The sample was selected from the global dataset using these criteria:
+We use a balanced subsample of **54,225 cells from 24 healthy donors**, 8 donors in each age group (`<18`, `18–45`, `>45`). The cells were selected as follows:
 
-- Healthy donors only (`disease = normal`).
-- At least 2,000 selected cells per donor and at least 8 atlas cell types per donor.
-- Up to 100 cells per donor × atlas cell type.
-- Donor × cell-type groups with fewer than 10 cells were excluded.
-- Random seed: `42`; selected cell IDs are recorded in `iha_sample_ids.csv`.
+1. Healthy donors only (`disease = normal`).
+2. Donors need at least 2,000 eligible cells covering at least 8 atlas cell types.
+3. Up to 100 cells are sampled per donor × atlas cell type.
+4. Donor × cell-type groups with fewer than 10 cells are dropped.
+5. Random seed `42`. The selected cell IDs are stored in [`data/iha_sample_ids.csv`](data/iha_sample_ids.csv).
 
-The selected dataset contains **54,225 cells**.
+Each cell is identified by its Census `soma_joinid`, which is the join key for every per-cell table in this project (in some CSVs the column is called `cell_id`).
 
-## Project files
-
-| File | Description |
-|---|---|
-| `data/iha_sample_ids.csv` | Selected cell IDs (`soma_joinid`) and associated atlas and donor metadata; no gene expression |
-| `iha_expression_raw.h5ad` | Selected cells with raw counts in `.X` |
-| `iha_expression_prepared.h5ad` | Prepared expression data; `.X` is log1p-normalized to 10,000 counts per cell, and `layers["counts"]` retains raw counts |
-| `baseline_predictions.csv` | CellTypist baseline predictions |
-| `baseline_decision_matrix.csv` | CellTypist decision scores for the baseline run |
-| `iha_expression_prepared_relabelled.h5ad` | Prepared data with an additional partially harmonized label column; the original `cell_type` is preserved |
-
-The raw and prepared AnnData files each contain 54,225 cells × 61,497 genes. Large `.h5ad` files are stored outside GitHub.
-
-## Analysis
-
-### Phase I — Model behavior
-
-We explore prediction patterns using:
-
-- UMAPs colored by original atlas labels, CellTypist predictions, confidence, donor, and age group.
-- Cross-tabulations and confusion-style heatmaps comparing atlas labels with model predictions.
-- Comparisons across donors and age groups.
-- Controlled input changes, such as gene filtering and downsampling.
-
-These comparisons are descriptive. Atlas labels and model classes can differ in granularity, so an unmatched label is not automatically a model error.
-
-### Phase II — What the model learned
-
-We investigate selected Phase I observations using at least two techniques, such as:
-
-- CellTypist model weights or feature contributions.
-- Marker-gene inspection.
-- LIME or SHAP explanations.
-- Nearest-neighbor comparisons.
-
-We compare or combine the findings from the selected techniques.
+In the analysis, the age group stratification was discarded (in spite of we released it in the midpoint submission) to have moderate workload and presentation volume.
 
 ## Label handling
 
-The original atlas annotation remains in `cell_type`. CellTypist outputs remain in `predicted_labels`. Any harmonized labels are stored separately, for example in `new_dataset_labels`.
+Three label columns are kept side by side, and none of them overwrites another:
 
-Mappings are documented and treated as analysis choices. Types without a clear mapping remain identifiable under their original labels.
+| Column | Content |
+|---|---|
+| `cell_type` | Original atlas annotation, never modified |
+| `predicted_labels` | CellTypist output |
+| `dataset_labels` | Atlas labels after our manual harmonisation (merging synonyms) |
 
-## Notebooks
+The mapping is stored in a separate csv and is an analysis choice. Atlas types without a clear CellTypist counterpart keep their original label. For ordering and grouping plots, each label is also assigned to a high-level lineage (B cells, T cells, monocytes, …) taken from the [CellTypist Wiki](https://github.com/Teichlab/celltypist_wiki).
 
-- `cell_IDs_exploration.ipynb` — selects cells and creates `iha_sample_ids.csv`.
-- `download_sampled_cells.ipynb` — retrieves selected cells from CELLxGENE Census and prepares expression data.
-- `baseline_predictions.ipynb` — runs baseline CellTypist predictions and explores label correspondences and prediction patterns.
+## Limitations
+
+- Atlas annotations may differ from CellTypist classes in specificity and biological interpretation, so disagreement with an atlas label does not necessarily mean the prediction is wrong. The harmonised labels are our own manual choice.
+- CellTypist (linear) and the MLP (non-linear) work differently, so their internal representations and feature-importance measures are not directly equivalent.
+- The interpretability analyses describe model behaviour; they do not by themselves establish causal links between genes, neurons and predictions.
+
+## Use of AI tools
+
+Generative AI was used as a support tool for exploring analysis options, writing plotting code and refining figures. The work was split between an "AI pair" and a "human pair"; their interactions are logged in [`ai-interactions/`](ai-interactions/), the midpoint reflection is in [`ai_reflection_midpoint.md`](ai_reflection_midpoint.md), and the final reflection is in  [`ai_reflection_final.md`](ai_reflection_final.md).
+
+## Team
+
+| Name | GitHub |
+|---|---|
+| Shungo Ikeda | [@shn-ike](https://github.com/shn-ike) |
+| Arina Tsvetkova | [@artsvetkova](https://github.com/artsvetkova) |
+| Mohamed Ebrahem | [@almaghawry23](https://github.com/almaghawry23) |
+| Florian Mertens | [@MertensFlo](https://github.com/MertensFlo) |
+
+Workload was shared equally.
